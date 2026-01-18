@@ -1,0 +1,1186 @@
+<!doctype html>
+
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DSE 成績記錄表</title>
+<style>
+  :root{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+    --primary:#2563eb;--primary-hover:#1d4ed8;--primary-light:#dbeafe;
+    --success:#10b981;--warning:#f59e0b;--danger:#ef4444;
+    --bg:#f8fafc;--card:#ffffff;--border:#e2e8f0;--text:#1e293b;--text-muted:#64748b;
+    --shadow:0 1px 3px rgba(0,0,0,0.1);--shadow-lg:0 10px 25px rgba(0,0,0,0.1);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px;background:var(--bg);color:var(--text);line-height:1.6}
+  .container{max-width:1400px;margin:0 auto}
+
+/* 頂部標題區 */
+.header{text-align:center;margin-bottom:30px;padding:30px 20px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+border-radius:16px;color:white;box-shadow:var(–shadow-lg)}
+.header h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-0.5px}
+.header p{margin:10px 0 0;font-size:16px;opacity:0.95}
+.motivation{margin-top:12px;font-size:14px;opacity:0.9;font-style:italic}
+
+/* 標籤切換 */
+.tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:2px solid var(–border);overflow-x:auto}
+.tab{padding:12px 24px;border:none;background:none;color:var(–text-muted);font-size:15px;font-weight:500;
+cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap}
+.tab:hover{color:var(–primary);background:var(–primary-light)}
+.tab.active{color:var(–primary);border-bottom-color:var(–primary)}
+
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* 卡片樣式 */
+.card{background:var(–card);border-radius:12px;padding:20px;box-shadow:var(–shadow);margin-bottom:20px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(–border)}
+.card-title{font-size:18px;font-weight:600;margin:0}
+
+/* 表單 */
+label{display:block;font-size:13px;font-weight:500;margin:12px 0 6px;color:var(–text)}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid var(–border);border-radius:8px;
+font-size:14px;transition:border 0.2s;background:var(–card)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(–primary)}
+.required{color:var(–danger);margin-left:4px}
+.row{display:flex;gap:12px;margin-bottom:12px}
+.row>*{flex:1}
+
+/* 按鈕 */
+button{padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;
+transition:all 0.2s;display:inline-flex;align-items:center;gap:6px}
+button:hover{transform:translateY(-1px);box-shadow:var(–shadow)}
+.btn-primary{background:var(–primary);color:white}
+.btn-primary:hover{background:var(–primary-hover)}
+.btn-secondary{background:var(–primary-light);color:var(–primary);border:1px solid var(–primary)}
+.btn-danger{background:var(–danger);color:white}
+.btn-success{background:var(–success);color:white}
+.btn-small{padding:6px 12px;font-size:13px}
+
+/* 分項輸入 */
+.section-list{max-height:300px;overflow-y:auto;margin:12px 0}
+.section-row{display:flex;gap:8px;margin-bottom:10px;padding:10px;background:var(–bg);border-radius:8px}
+.section-row input{flex:1;padding:8px}
+.template-notice{background:#fef3c7;border:1px solid #fbbf24;padding:10px;border-radius:8px;margin:10px 0;font-size:13px;color:#92400e}
+
+/* Toast通知 */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;max-width:400px}
+.toast{background:var(–text);color:white;padding:16px 20px;border-radius:10px;margin-bottom:10px;
+box-shadow:var(–shadow-lg);animation:slideIn 0.3s;display:flex;align-items:center;gap:10px}
+.toast.success{background:var(–success)}
+.toast.error{background:var(–danger)}
+.toast.warning{background:var(–warning)}
+@keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* 分類檢視 */
+.category-view{display:grid;gap:20px}
+.subject-card{background:var(–card);border-radius:12px;overflow:hidden;box-shadow:var(–shadow)}
+.subject-header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;
+padding:16px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+transition:all 0.2s;user-select:none}
+.subject-header:hover{opacity:0.9}
+.subject-title{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+.collapse-icon{transition:transform 0.3s;font-size:20px}
+.collapsed .collapse-icon{transform:rotate(-90deg)}
+.subject-content{max-height:0;overflow:hidden;transition:max-height 0.3s ease}
+.subject-content.expanded{max-height:5000px}
+
+.year-item{border-bottom:1px solid var(–border);padding:16px 20px}
+.year-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;
+padding:8px 12px;border-radius:8px;transition:background 0.2s}
+.year-header:hover{background:var(–bg)}
+.year-title{font-size:16px;font-weight:600;color:var(–primary)}
+.year-stats{font-size:13px;color:var(–text-muted)}
+
+.papers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:16px;padding-left:20px}
+.paper-card{background:var(–bg);border:2px solid var(–border);border-radius:10px;padding:14px;
+cursor:pointer;transition:all 0.2s;position:relative}
+.paper-card:hover{border-color:var(–primary);transform:translateY(-2px);box-shadow:var(–shadow)}
+.paper-name{font-weight:600;margin-bottom:6px;color:var(–text)}
+.paper-info{font-size:12px;color:var(–text-muted)}
+.test-count{position:absolute;top:10px;right:10px;background:var(–primary);color:white;
+border-radius:12px;padding:2px 8px;font-size:11px;font-weight:600}
+
+/* 測驗記錄詳情 */
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);
+z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal-content{background:var(–card);border-radius:16px;max-width:900px;width:100%;
+max-height:90vh;overflow:auto;box-shadow:var(–shadow-lg)}
+.modal-header{padding:24px;border-bottom:2px solid var(–border);display:flex;
+justify-content:space-between;align-items:center;background:var(–primary-light)}
+.modal-title{font-size:20px;font-weight:600;color:var(–primary)}
+.close-btn{background:none;border:none;font-size:28px;color:var(–text-muted);
+cursor:pointer;padding:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:24px}
+
+.test-record{background:var(–bg);border-radius:10px;padding:16px;margin-bottom:12px;
+border-left:4px solid var(–primary)}
+.test-record-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.test-date{font-weight:600;color:var(–text)}
+.test-score{font-size:20px;font-weight:700;color:var(–primary)}
+.test-sections{display:grid;gap:8px;margin-top:12px}
+.section-item{display:flex;justify-content:space-between;padding:8px;background:white;border-radius:6px;font-size:13px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.stat-card{background:var(–primary-light);padding:16px;border-radius:10px;text-align:center}
+.stat-value{font-size:24px;font-weight:700;color:var(–primary)}
+.stat-label{font-size:12px;color:var(–text-muted);margin-top:4px}
+
+/* 自訂欄位 */
+.custom-fields{margin-top:20px;padding:16px;background:var(–bg);border-radius:10px;border:2px dashed var(–border)}
+.custom-field-row{display:flex;gap:8px;margin-bottom:8px}
+.custom-field-row input{flex:1}
+
+/* 圖表容器 */
+.chart-container{margin:20px 0;padding:20px;background:white;border-radius:10px;box-shadow:var(–shadow)}
+canvas{width:100%!important;height:250px!important}
+
+/* 備份區域 */
+.backup-section{background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);color:white;padding:20px;border-radius:12px;margin-bottom:16px}
+.backup-section h3{margin:0 0 12px 0}
+.backup-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.backup-buttons button{background:white;color:#f5576c;font-weight:600}
+
+/* 響應式 */
+@media(max-width:768px){
+.header h1{font-size:24px}
+.papers-grid{grid-template-columns:1fr}
+.stats-grid{grid-template-columns:1fr}
+}
+</style>
+
+</head>
+<body>
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="container">
+    <!-- 頂部標題 -->
+    <div class="header">
+      <h1>📚 DSE 成績記錄表</h1>
+      <p>追蹤每一份試卷的進步，見證自己的成長</p>
+      <div class="motivation" id="motivation">💪 每一次練習都讓你離目標更近一步！</div>
+    </div>
+
+```
+<!-- 標籤導航 -->
+<div class="tabs">
+  <button class="tab active" data-tab="classification">📊 分類檢視</button>
+  <button class="tab" data-tab="add-test">➕ 新增測驗</button>
+  <button class="tab" data-tab="settings">⚙️ 設定</button>
+  <button class="tab" data-tab="backup">💾 備份還原</button>
+</div>
+
+<!-- 標籤1: 分類檢視 -->
+<div class="tab-content active" id="classification">
+  <div class="category-view" id="category-view">
+    <!-- 動態生成科目卡片 -->
+  </div>
+</div>
+
+<!-- 標籤2: 新增測驗 -->
+<div class="tab-content" id="add-test">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" id="form-title">新增測驗</h2>
+      <small style="color:var(--text-muted)">資料儲存在本機瀏覽器</small>
+    </div>
+    
+    <label>科目 <span class="required">*</span></label>
+    <select id="input-subject">
+      <option value="">請選擇科目</option>
+      <option value="中文">中文</option>
+      <option value="英文">英文</option>
+      <option value="數學">數學</option>
+      <option value="公社">通識/公民與社會發展</option>
+      <option value="中史">中國歷史</option>
+      <option value="化學">化學</option>
+    </select>
+    
+    <div class="row">
+      <div>
+        <label>年份 <span class="required">*</span></label>
+        <select id="input-year">
+          <option value="">選擇年份</option>
+        </select>
+      </div>
+      <div>
+        <label>卷別 <span class="required">*</span></label>
+        <select id="input-paper" disabled>
+          <option value="">請先選擇科目</option>
+        </select>
+      </div>
+    </div>
+    
+    <div id="template-notice" class="template-notice" style="display:none">
+      ✨ 已自動載入上次的分項結構，你只需填入這次的得分即可！
+    </div>
+    
+    <label>考試日期</label>
+    <input id="input-date" type="date" />
+    
+    <label>備註（選填）</label>
+    <input id="input-notes" type="text" placeholder="記錄任何補充說明..." />
+    
+    <label style="margin-top:16px">分項評分</label>
+    <div class="section-list" id="sections"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn-secondary" id="add-section">➕ 新增分項</button>
+    </div>
+    
+    <div style="display:flex;gap:12px;margin-top:20px">
+      <button class="btn-primary" id="save-test" style="flex:1">
+        <span id="save-btn-text">💾 儲存測驗</span>
+      </button>
+      <button class="btn-secondary" id="clear-form">🗑️ 清空</button>
+      <button class="btn-danger" id="cancel-edit" style="display:none">✖️ 取消編輯</button>
+    </div>
+  </div>
+</div>
+
+<!-- 標籤3: 設定 -->
+<div class="tab-content" id="settings">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">分數線設定</h2>
+    </div>
+    
+    <label>選擇科目</label>
+    <select id="threshold-subject">
+      <option value="">請選擇科目</option>
+      <option value="中文">中文</option>
+      <option value="英文">英文</option>
+      <option value="數學">數學</option>
+      <option value="公社">通識/公民與社會發展</option>
+      <option value="中史">中國歷史</option>
+      <option value="化學">化學</option>
+    </select>
+    
+    <div class="row">
+      <div>
+        <label>年份</label>
+        <select id="threshold-year" disabled>
+          <option value="">請先選擇科目</option>
+        </select>
+      </div>
+      <div>
+        <label>卷別</label>
+        <select id="threshold-paper" disabled>
+          <option value="">請先選擇年份</option>
+        </select>
+      </div>
+    </div>
+    
+    <div class="row">
+      <div><label>Lv5** (≥)</label><input id="th-5s" type="number" placeholder="45"/></div>
+      <div><label>Lv5* (≥)</label><input id="th-5p" type="number" placeholder="40"/></div>
+    </div>
+    <div class="row">
+      <div><label>Lv5 (≥)</label><input id="th-5" type="number" placeholder="35"/></div>
+      <div><label>Lv4 (≥)</label><input id="th-4" type="number" placeholder="30"/></div>
+    </div>
+    <div class="row">
+      <div><label>Lv3 (≥)</label><input id="th-3" type="number" placeholder="25"/></div>
+      <div><label>Lv2 (≥)</label><input id="th-2" type="number" placeholder="20"/></div>
+    </div>
+    
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn-primary" id="save-threshold">💾 儲存分數線</button>
+      <button class="btn-secondary" id="delete-threshold">🗑️ 刪除分數線</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">資料管理</h2>
+    </div>
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px">
+      目前共有 <strong id="total-tests">0</strong> 筆測驗記錄
+    </p>
+    <button class="btn-danger" id="reset-data">⚠️ 清除全部資料</button>
+  </div>
+</div>
+
+<!-- 標籤4: 備份還原 -->
+<div class="tab-content" id="backup">
+  <div class="backup-section">
+    <h3>🚀 快速備份（推薦）</h3>
+    <p style="margin:8px 0;font-size:14px;opacity:0.9">一鍵複製備份到剪貼簿，貼到任何地方保存（Line、記事本、雲端硬碟等）</p>
+    <div class="backup-buttons">
+      <button id="copy-backup">📋 複製備份到剪貼簿</button>
+      <button id="paste-restore">📥 從剪貼簿還原</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">檔案備份</h2>
+    </div>
+    <p style="color:var(--text-muted);margin-bottom:16px">
+      下載 JSON 備份檔案到電腦，適合長期保存
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn-primary" id="export-json">📥 下載 JSON 備份</button>
+      <button class="btn-secondary" id="import-json">📤 匯入 JSON 檔案</button>
+      <input id="file-json" type="file" accept=".json" style="display:none"/>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">💡 備份小貼士</h2>
+    </div>
+    <ul style="color:var(--text-muted);font-size:14px;line-height:1.8;padding-left:20px">
+      <li><strong>建議每週備份一次</strong>，避免資料遺失</li>
+      <li><strong>快速備份</strong>：複製到剪貼簿後，貼到 Line 傳給自己、或貼到 Google Keep 等雲端筆記</li>
+      <li><strong>檔案備份</strong>：下載 JSON 檔案保存到電腦或雲端硬碟</li>
+      <li><strong>換裝置時</strong>：在新裝置上「從剪貼簿還原」或「匯入 JSON 檔案」即可</li>
+    </ul>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- 測驗詳情彈窗 -->
+
+  <div class="modal" id="detail-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">測驗詳情</h3>
+        <button class="close-btn" id="close-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <!-- 動態內容 -->
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'dse_tracker_v3';
+const SETTINGS_KEY = 'dse_tracker_v3_settings';
+const SUBJECTS = {
+  '中文': ['卷一', '卷二'],
+  '英文': ['卷一', '卷二', '卷三', '卷四'],
+  '數學': ['卷一', '卷二'],
+  '公社': ['卷一'],
+  '中史': ['卷一', '卷二'],
+  '化學': ['卷一', '卷二']
+};
+const YEARS = Array.from({length: 14}, (_, i) => 2012 + i);
+
+// 鼓勵話語
+const MOTIVATIONS = [
+  '💪 每一次練習都讓你離目標更近一步！',
+  '🌟 堅持就是勝利，加油！',
+  '🚀 你的努力不會白費，繼續向前！',
+  '✨ 相信自己，你一定可以的！',
+  '🎯 專注當下，每一分都很重要！',
+  '📈 進步需要時間，不要放棄！',
+  '💯 今天比昨天更進步一點！',
+  '🏆 成功屬於堅持到底的人！'
+];
+
+let currentEditId = null;
+let SETTINGS = loadSettings();
+
+function loadSettings() {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (!raw) return { thresholds: {} };
+  try { return JSON.parse(raw); } catch (e) { return { thresholds: {} }; }
+}
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS));
+}
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch (e) { return []; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// Toast 通知
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : '⚠️'}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// 標籤切換
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// 初始化年份選項
+function initYearOptions() {
+  const yearSelects = [document.getElementById('input-year'), document.getElementById('threshold-year')];
+  yearSelects.forEach(select => {
+    if(select.options.length <= 1) {
+      YEARS.forEach(year => {
+        const opt = document.createElement('option');
+        opt.value = year;
+        opt.textContent = year;
+        select.appendChild(opt);
+      });
+    }
+  });
+}
+initYearOptions();
+
+// 科目選擇改變時更新卷別選項
+document.getElementById('input-subject').addEventListener('change', function() {
+  const paperSelect = document.getElementById('input-paper');
+  paperSelect.innerHTML = '<option value="">請選擇卷別</option>';
+  paperSelect.disabled = !this.value;
+  
+  if (this.value && SUBJECTS[this.value]) {
+    SUBJECTS[this.value].forEach(paper => {
+      const opt = document.createElement('option');
+      opt.value = paper;
+      opt.textContent = paper;
+      paperSelect.appendChild(opt);
+    });
+  }
+  
+  // 清空分項和隱藏提示
+  if (!currentEditId) {
+    document.getElementById('sections').innerHTML = '';
+    document.getElementById('template-notice').style.display = 'none';
+  }
+});
+
+// 卷別選擇改變時載入模板
+document.getElementById('input-paper').addEventListener('change', function() {
+  if (currentEditId) return; // 編輯模式不自動載入模板
+  
+  const subject = document.getElementById('input-subject').value;
+  const year = document.getElementById('input-year').value;
+  const paper = this.value;
+  
+  if (subject && year && paper) {
+    loadTemplate(subject, year, paper);
+  }
+});
+
+document.getElementById('input-year').addEventListener('change', function() {
+  if (currentEditId) return;
+  
+  const subject = document.getElementById('input-subject').value;
+  const year = this.value;
+  const paper = document.getElementById('input-paper').value;
+  
+  if (subject && year && paper) {
+    loadTemplate(subject, year, paper);
+  }
+});
+
+// 載入模板（從上一次的測驗）
+function loadTemplate(subject, year, paper) {
+  const data = loadData();
+  const lastTest = data.filter(d => d.subject === subject && d.year == year && d.paper === paper)
+    .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+  
+  if (lastTest && lastTest.sections && lastTest.sections.length > 0) {
+    document.getElementById('sections').innerHTML = '';
+    lastTest.sections.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'section-row';
+      row.innerHTML = `
+        <input type="text" placeholder="分項名稱" value="${s.name}" />
+        <input type="number" placeholder="得分" min="0" value="" />
+        <input type="number" placeholder="滿分" min="1" value="${s.max}" />
+        <button class="btn-danger btn-small" onclick="this.parentElement.remove()">刪除</button>
+      `;
+      document.getElementById('sections').appendChild(row);
+    });
+    document.getElementById('template-notice').style.display = 'block';
+    showToast('已載入上次的分項結構', 'success');
+  } else {
+    document.getElementById('sections').innerHTML = '';
+    document.getElementById('template-notice').style.display = 'none';
+  }
+}
+
+// 新增分項
+document.getElementById('add-section').addEventListener('click', () => {
+  const row = document.createElement('div');
+  row.className = 'section-row';
+  row.innerHTML = `
+    <input type="text" placeholder="分項名稱 (例如:閱讀理解)" />
+    <input type="number" placeholder="得分" min="0" />
+    <input type="number" placeholder="滿分" min="1" />
+    <button class="btn-danger btn-small" onclick="this.parentElement.remove()">刪除</button>
+  `;
+  document.getElementById('sections').appendChild(row);
+});
+
+// 儲存測驗
+document.getElementById('save-test').addEventListener('click', () => {
+  const subject = document.getElementById('input-subject').value;
+  const year = document.getElementById('input-year').value;
+  const paper = document.getElementById('input-paper').value;
+  
+  if (!subject || !year || !paper) {
+    showToast('請填寫科目、年份和卷別', 'error');
+    return;
+  }
+  
+  const date = document.getElementById('input-date').value || new Date().toISOString().split('T')[0];
+  const notes = document.getElementById('input-notes').value;
+  const sections = [];
+  let total_raw = 0, total_max = 0;
+  
+  document.querySelectorAll('#sections .section-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const name = inputs[0].value.trim() || '未命名';
+    const raw = Number(inputs[1].value) || 0;
+    const max = Number(inputs[2].value) || 0;
+    sections.push({ type: 'section', name, raw, max });
+    total_raw += raw;
+    total_max += max;
+  });
+  
+  const data = loadData();
+  const id = currentEditId || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const entry = { id, subject, year: parseInt(year), paper, date, notes, sections, total_raw, total_max };
+  
+  if (currentEditId) {
+    const idx = data.findIndex(d => d.id === currentEditId);
+    if (idx !== -1) data[idx] = entry;
+    showToast('測驗已更新！', 'success');
+    exitEditMode();
+  } else {
+    data.push(entry);
+    showToast('測驗已儲存！', 'success');
+    clearForm();
+  }
+  
+  saveData(data);
+  refreshCategoryView();
+  updateTotalTests();
+});
+
+// 清空表單
+function clearForm() {
+  document.getElementById('input-subject').value = '';
+  document.getElementById('input-year').value = '';
+  document.getElementById('input-paper').value = '';
+  document.getElementById('input-paper').disabled = true;
+  document.getElementById('input-date').value = '';
+  document.getElementById('input-notes').value = '';
+  document.getElementById('sections').innerHTML = '';
+  document.getElementById('template-notice').style.display = 'none';
+}
+
+document.getElementById('clear-form').addEventListener('click', clearForm);
+
+// 編輯模式
+function enterEditMode(id) {
+  const data = loadData();
+  const entry = data.find(d => d.id === id);
+  if (!entry) return;
+  
+  currentEditId = id;
+  document.getElementById('form-title').innerHTML = '編輯測驗 <span style="background:var(--warning);color:white;padding:4px 8px;border-radius:6px;font-size:12px;margin-left:8px">編輯模式</span>';
+  document.getElementById('save-btn-text').textContent = '💾 更新測驗';
+  document.getElementById('cancel-edit').style.display = 'block';
+  document.getElementById('template-notice').style.display = 'none';
+  
+  document.getElementById('input-subject').value = entry.subject;
+  document.getElementById('input-year').value = entry.year;
+  
+  // 觸發科目選擇以更新卷別選項
+  const event = new Event('change');
+  document.getElementById('input-subject').dispatchEvent(event);
+  setTimeout(() => {
+    document.getElementById('input-paper').value = entry.paper;
+  }, 50);
+  
+  document.getElementById('input-date').value = entry.date;
+  document.getElementById('input-notes').value = entry.notes || '';
+  
+  document.getElementById('sections').innerHTML = '';
+  entry.sections.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'section-row';
+    row.innerHTML = `
+      <input type="text" placeholder="分項名稱" value="${s.name}" />
+      <input type="number" placeholder="得分" min="0" value="${s.raw}" />
+      <input type="number" placeholder="滿分" min="1" value="${s.max}" />
+      <button class="btn-danger btn-small" onclick="this.parentElement.remove()">刪除</button>
+    `;
+    document.getElementById('sections').appendChild(row);
+  });
+  
+  document.querySelectorAll('.tab')[1].click();
+  showToast('進入編輯模式', 'warning');
+}
+
+function exitEditMode() {
+  currentEditId = null;
+  document.getElementById('form-title').textContent = '新增測驗';
+  document.getElementById('save-btn-text').textContent = '💾 儲存測驗';
+  document.getElementById('cancel-edit').style.display = 'none';
+  clearForm();
+}
+
+document.getElementById('cancel-edit').addEventListener('click', exitEditMode);
+
+// 刷新分類檢視
+function refreshCategoryView() {
+  const data = loadData();
+  const container = document.getElementById('category-view');
+  container.innerHTML = '';
+  
+  if (data.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;padding:60px 20px"><p style="font-size:18px;color:var(--text-muted)">📝 還沒有任何測驗記錄<br><small>點擊「新增測驗」開始記錄你的進步！</small></p></div>';
+    return;
+  }
+  
+  Object.keys(SUBJECTS).forEach(subject => {
+    const subjectData = data.filter(d => d.subject === subject);
+    if (subjectData.length === 0) return;
+    
+    const subjectCard = document.createElement('div');
+    subjectCard.className = 'subject-card collapsed';
+    
+    const header = document.createElement('div');
+    header.className = 'subject-header';
+    header.innerHTML = `
+      <div class="subject-title">
+        <span style="font-size:24px">${getSubjectIcon(subject)}</span>
+        <span>${subject}</span>
+        <span style="background:rgba(255,255,255,0.3);padding:4px 12px;border-radius:12px;font-size:14px">${subjectData.length} 筆</span>
+      </div>
+      <span class="collapse-icon">▼</span>
+    `;
+    
+    const content = document.createElement('div');
+    content.className = 'subject-content';
+    
+    // 按年份分組
+    const yearGroups = {};
+    subjectData.forEach(d => {
+      if (!yearGroups[d.year]) yearGroups[d.year] = [];
+      yearGroups[d.year].push(d);
+    });
+    
+    Object.keys(yearGroups).sort((a, b) => b - a).forEach(year => {
+      const yearItem = document.createElement('div');
+      yearItem.className = 'year-item';
+      
+      const yearTests = yearGroups[year];
+      const avgPercent = yearTests.reduce((sum, t) => sum + (t.total_max > 0 ? t.total_raw / t.total_max * 100 : 0), 0) / yearTests.length;
+      
+      yearItem.innerHTML = `
+        <div class="year-header">
+          <div class="year-title">📅 ${year} 年度</div>
+          <div class="year-stats">${yearTests.length} 份試卷 · 平均 ${avgPercent.toFixed(1)}%</div>
+        </div>
+        <div class="papers-grid" style="display:none"></div>
+      `;
+      
+      const papersGrid = yearItem.querySelector('.papers-grid');
+      const paperGroups = {};
+      yearTests.forEach(t => {
+        if (!paperGroups[t.paper]) paperGroups[t.paper] = [];
+        paperGroups[t.paper].push(t);
+      });
+      
+      Object.keys(paperGroups).forEach(paper => {
+        const paperTests = paperGroups[paper];
+        const paperCard = document.createElement('div');
+        paperCard.className = 'paper-card';
+        paperCard.innerHTML = `
+          <div class="test-count">${paperTests.length}</div>
+          <div class="paper-name">${paper}</div>
+          <div class="paper-info">最近: ${paperTests[paperTests.length - 1].date}</div>
+        `;
+        paperCard.onclick = () => showPaperDetail(subject, year, paper);
+        papersGrid.appendChild(paperCard);
+      });
+      
+      yearItem.querySelector('.year-header').onclick = function() {
+        const grid = papersGrid;
+        if (grid.style.display === 'none') {
+          grid.style.display = 'grid';
+        } else {
+          grid.style.display = 'none';
+        }
+      };
+      
+      content.appendChild(yearItem);
+    });
+    
+    header.onclick = () => {
+      subjectCard.classList.toggle('collapsed');
+      if (subjectCard.classList.contains('collapsed')) {
+        content.classList.remove('expanded');
+      } else {
+        content.classList.add('expanded');
+      }
+    };
+    
+    subjectCard.appendChild(header);
+    subjectCard.appendChild(content);
+    container.appendChild(subjectCard);
+  });
+}
+
+function getSubjectIcon(subject) {
+  const icons = {
+    '中文': '📖',
+    '英文': '🔤',
+    '數學': '🔢',
+    '公社': '🌍',
+    '中史': '📜',
+    '化學': '🧪'
+  };
+  return icons[subject] || '📚';
+}
+
+// 顯示試卷詳情
+function showPaperDetail(subject, year, paper) {
+  const data = loadData().filter(d => d.subject === subject && d.year == year && d.paper === paper);
+  if (data.length === 0) return;
+  
+  data.sort((a, b) => new Date(a.date) - new Date(b.date));
+  
+  const modal = document.getElementById('detail-modal');
+  const modalTitle = document.getElementById('modal-title');
+  const modalBody = document.getElementById('modal-body');
+  
+  modalTitle.textContent = `${subject} ${year} ${paper}`;
+  
+  // 計算統計數據
+  const scores = data.map(d => d.total_max > 0 ? (d.total_raw / d.total_max * 100) : 0);
+  const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const maxScore = Math.max(...scores);
+  const minScore = Math.min(...scores);
+  
+  let html = `
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">${data.length}</div>
+        <div class="stat-label">測驗次數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${avgScore.toFixed(1)}%</div>
+        <div class="stat-label">平均分數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${maxScore.toFixed(1)}%</div>
+        <div class="stat-label">最高分數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${minScore.toFixed(1)}%</div>
+        <div class="stat-label">最低分數</div>
+      </div>
+    </div>
+    
+    <div class="chart-container">
+      <h4 style="margin:0 0 16px 0">📈 分數趨勢</h4>
+      <canvas id="trend-chart"></canvas>
+    </div>
+  `;
+  
+  // 顯示每次測驗記錄
+  html += '<h4 style="margin:20px 0 12px 0">📝 測驗記錄</h4>';
+  data.forEach((test, idx) => {
+    const percent = test.total_max > 0 ? (test.total_raw / test.total_max * 100).toFixed(1) : 0;
+    const trend = idx > 0 ? scores[idx] - scores[idx - 1] : 0;
+    const trendText = trend > 0 ? `<span style="color:var(--success)">↑ +${trend.toFixed(1)}%</span>` : 
+                      trend < 0 ? `<span style="color:var(--danger)">↓ ${trend.toFixed(1)}%</span>` : 
+                      '<span style="color:var(--text-muted)">—</span>';
+    
+    html += `
+      <div class="test-record">
+        <div class="test-record-header">
+          <div class="test-date">📅 ${test.date} ${test.notes ? `<small style="color:var(--text-muted)">(${test.notes})</small>` : ''}</div>
+          <div class="test-score">${test.total_raw}/${test.total_max} (${percent}%) ${trendText}</div>
+        </div>
+        <div class="test-sections">
+          ${test.sections.map(s => 
+            `<div class="section-item"><span>${s.name}</span><span>${s.raw}/${s.max}</span></div>`
+          ).join('')}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn-secondary btn-small" onclick="enterEditMode('${test.id}'); document.getElementById('detail-modal').classList.remove('show')">✏️ 編輯</button>
+          <button class="btn-danger btn-small" onclick="deleteTest('${test.id}')">🗑️ 刪除</button>
+        </div>
+      </div>
+    `;
+  });
+  
+  // 自訂欄位區域
+  html += `
+    <div class="custom-fields">
+      <h4 style="margin:0 0 12px 0">📌 自訂筆記 <button class="btn-secondary btn-small" onclick="addCustomField()">➕ 新增欄位</button></h4>
+      <div id="custom-fields-container">
+        <p style="color:var(--text-muted);font-size:13px">在這裡可以記錄額外的筆記、分析或任何你想追蹤的資訊</p>
+      </div>
+    </div>
+  `;
+  
+  modalBody.innerHTML = html;
+  modal.classList.add('show');
+  
+  // 繪製趨勢圖
+  setTimeout(() => drawTrendChart(data), 100);
+}
+
+function drawTrendChart(data) {
+  const canvas = document.getElementById('trend-chart');
+  if (!canvas) return;
+  
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.parentElement.clientWidth;
+  const h = canvas.height = 250;
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  const scores = data.map(d => d.total_max > 0 ? (d.total_raw / d.total_max * 100) : 0);
+  const maxScore = Math.max(...scores, 100);
+  const padding = { top: 30, right: 30, bottom: 50, left: 50 };
+  
+  // 繪製網格
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = padding.top + (h - padding.top - padding.bottom) * (i / 5);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(w - padding.right, y);
+    ctx.stroke();
+    
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${(maxScore * (1 - i / 5)).toFixed(0)}%`, padding.left - 10, y + 4);
+  }
+  
+  // 繪製折線
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  
+  scores.forEach((score, idx) => {
+    const x = padding.left + (w - padding.left - padding.right) * (idx / (scores.length - 1 || 1));
+    const y = padding.top + (h - padding.top - padding.bottom) * (1 - score / maxScore);
+    
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+    
+    // 繪製點
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 繪製日期標籤
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.save();
+    ctx.translate(x, h - padding.bottom + 20);
+    ctx.rotate(-0.5);
+    ctx.fillText(data[idx].date, 0, 0);
+    ctx.restore();
+  });
+  
+  ctx.strokeStyle = '#2563eb';
+  ctx.stroke();
+}
+
+function addCustomField() {
+  const container = document.getElementById('custom-fields-container');
+  const row = document.createElement('div');
+  row.className = 'custom-field-row';
+  row.innerHTML = `
+    <input type="text" placeholder="欄位名稱" />
+    <input type="text" placeholder="內容" style="flex:2" />
+    <button class="btn-danger btn-small" onclick="this.parentElement.remove()">刪除</button>
+  `;
+  container.appendChild(row);
+}
+
+// 刪除測驗
+function deleteTest(id) {
+  if (!confirm('確定要刪除這筆測驗記錄嗎？')) return;
+  
+  const data = loadData();
+  const filtered = data.filter(d => d.id !== id);
+  saveData(filtered);
+  showToast('測驗已刪除', 'success');
+  refreshCategoryView();
+  updateTotalTests();
+  document.getElementById('detail-modal').classList.remove('show');
+}
+
+// 關閉彈窗
+document.getElementById('close-modal').addEventListener('click', () => {
+  document.getElementById('detail-modal').classList.remove('show');
+});
+
+document.getElementById('detail-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'detail-modal') {
+    document.getElementById('detail-modal').classList.remove('show');
+  }
+});
+
+// 分數線設定
+document.getElementById('threshold-subject').addEventListener('change', function() {
+  const yearSelect = document.getElementById('threshold-year');
+  yearSelect.disabled = !this.value;
+  yearSelect.innerHTML = '<option value="">請選擇年份</option>';
+  document.getElementById('threshold-paper').innerHTML = '<option value="">請先選擇年份</option>';
+  document.getElementById('threshold-paper').disabled = true;
+  
+  if (this.value) {
+    YEARS.forEach(year => {
+      const opt = document.createElement('option');
+      opt.value = year;
+      opt.textContent = year;
+      yearSelect.appendChild(opt);
+    });
+  }
+  clearThresholdInputs();
+});
+
+document.getElementById('threshold-year').addEventListener('change', function() {
+  const subject = document.getElementById('threshold-subject').value;
+  const paperSelect = document.getElementById('threshold-paper');
+  paperSelect.disabled = !this.value;
+  paperSelect.innerHTML = '<option value="">請選擇卷別</option>';
+  
+  if (this.value && subject && SUBJECTS[subject]) {
+    SUBJECTS[subject].forEach(paper => {
+      const opt = document.createElement('option');
+      opt.value = paper;
+      opt.textContent = paper;
+      paperSelect.appendChild(opt);
+    });
+  }
+  clearThresholdInputs();
+});
+
+document.getElementById('threshold-paper').addEventListener('change', function() {
+  const subject = document.getElementById('threshold-subject').value;
+  const year = document.getElementById('threshold-year').value;
+  const paper = this.value;
+  
+  if (subject && year && paper) {
+    const key = `${subject}-${year}-${paper}`;
+    const threshold = SETTINGS.thresholds[key] || {};
+    
+    document.getElementById('th-5s').value = threshold.five_s || '';
+    document.getElementById('th-5p').value = threshold.five_p || '';
+    document.getElementById('th-5').value = threshold.five || '';
+    document.getElementById('th-4').value = threshold.four || '';
+    document.getElementById('th-3').value = threshold.three || '';
+    document.getElementById('th-2').value = threshold.two || '';
+  }
+});
+
+function clearThresholdInputs() {
+  document.getElementById('th-5s').value = '';
+  document.getElementById('th-5p').value = '';
+  document.getElementById('th-5').value = '';
+  document.getElementById('th-4').value = '';
+  document.getElementById('th-3').value = '';
+  document.getElementById('th-2').value = '';
+}
+
+document.getElementById('save-threshold').addEventListener('click', () => {
+  const subject = document.getElementById('threshold-subject').value;
+  const year = document.getElementById('threshold-year').value;
+  const paper = document.getElementById('threshold-paper').value;
+  
+  if (!subject || !year || !paper) {
+    showToast('請選擇科目、年份和卷別', 'error');
+    return;
+  }
+  
+  const key = `${subject}-${year}-${paper}`;
+  SETTINGS.thresholds[key] = {
+    five_s: Number(document.getElementById('th-5s').value) || 45,
+    five_p: Number(document.getElementById('th-5p').value) || 40,
+    five: Number(document.getElementById('th-5').value) || 35,
+    four: Number(document.getElementById('th-4').value) || 30,
+    three: Number(document.getElementById('th-3').value) || 25,
+    two: Number(document.getElementById('th-2').value) || 20
+  };
+  
+  saveSettings();
+  showToast('分數線已儲存', 'success');
+});
+
+document.getElementById('delete-threshold').addEventListener('click', () => {
+  const subject = document.getElementById('threshold-subject').value;
+  const year = document.getElementById('threshold-year').value;
+  const paper = document.getElementById('threshold-paper').value;
+  
+  if (!subject || !year || !paper) {
+    showToast('請選擇要刪除的分數線', 'error');
+    return;
+  }
+  
+  const key = `${subject}-${year}-${paper}`;
+  if (!SETTINGS.thresholds[key]) {
+    showToast('該分數線不存在', 'error');
+    return;
+  }
+  
+  if (!confirm('確定要刪除這個分數線嗎？')) return;
+  
+  delete SETTINGS.thresholds[key];
+  saveSettings();
+  clearThresholdInputs();
+  showToast('分數線已刪除', 'success');
+});
+
+// 複製備份到剪貼簿
+document.getElementById('copy-backup').addEventListener('click', async () => {
+  const data = { tests: loadData(), settings: SETTINGS };
+  const backupText = JSON.stringify(data);
+  
+  try {
+    await navigator.clipboard.writeText(backupText);
+    showToast('✅ 備份已複製到剪貼簿！現在可以貼到任何地方保存', 'success');
+  } catch (err) {
+    showToast('複製失敗，請使用「下載 JSON 備份」', 'error');
+  }
+});
+
+// 從剪貼簿還原
+document.getElementById('paste-restore').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    const imported = JSON.parse(text);
+    
+    if (imported.tests && Array.isArray(imported.tests)) {
+      if (!confirm(`確定要還原備份嗎？\n\n這將會新增 ${imported.tests.length} 筆測驗記錄到現有資料中。`)) return;
+      
+      const existing = loadData();
+      saveData([...existing, ...imported.tests]);
+      
+      if (imported.settings) {
+        SETTINGS = imported.settings;
+        saveSettings();
+      }
+      
+      showToast(`✅ 成功還原 ${imported.tests.length} 筆測驗記錄！`, 'success');
+      refreshCategoryView();
+      updateTotalTests();
+    } else {
+      showToast('剪貼簿內容格式錯誤', 'error');
+    }
+  } catch (err) {
+    showToast('還原失敗：' + err.message, 'error');
+  }
+});
+
+// 匯出 JSON 檔案
+document.getElementById('export-json').addEventListener('click', () => {
+  const data = { tests: loadData(), settings: SETTINGS };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `DSE成績記錄_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON 備份已下載', 'success');
+});
+
+// 匯入 JSON 檔案
+document.getElementById('import-json').addEventListener('click', () => {
+  document.getElementById('file-json').click();
+});
+
+document.getElementById('file-json').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    try {
+      const imported = JSON.parse(event.target.result);
+      if (imported.tests && Array.isArray(imported.tests)) {
+        if (!confirm(`確定要匯入備份嗎？\n\n這將會新增 ${imported.tests.length} 筆測驗記錄到現有資料中。`)) return;
+        
+        const existing = loadData();
+        saveData([...existing, ...imported.tests]);
+        
+        if (imported.settings) {
+          SETTINGS = imported.settings;
+          saveSettings();
+        }
+        
+        showToast(`成功匯入 ${imported.tests.length} 筆測驗`, 'success');
+        refreshCategoryView();
+        updateTotalTests();
+      } else {
+        showToast('檔案格式錯誤', 'error');
+      }
+    } catch (err) {
+      showToast('匯入失敗：' + err.message, 'error');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+// 清除全部資料
+document.getElementById('reset-data').addEventListener('click', () => {
+  if (!confirm('⚠️ 確定要清除全部資料嗎？此操作無法復原！\n\n建議先備份後再執行清除。')) return;
+  if (!confirm('最後確認：真的要刪除所有測驗記錄嗎？')) return;
+  
+  localStorage.removeItem(STORAGE_KEY);
+  showToast('所有資料已清除', 'success');
+  refreshCategoryView();
+  updateTotalTests();
+});
+
+// 更新總測驗數
+function updateTotalTests() {
+  const data = loadData();
+  document.getElementById('total-tests').textContent = data.length;
+}
+
+// 初始化
+function init() {
+  refreshCategoryView();
+  updateTotalTests();
+  
+  // 隨機鼓勵話語
+  const randomMotivation = MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
+  document.getElementById('motivation').textContent = randomMotivation;
+  
+  // 每30秒更換鼓勵話語
+  setInterval(() => {
+    const newMotivation = MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
+    document.getElementById('motivation').textContent = newMotivation;
+  }, 30000);
+}
+
+init();
+</script>
+
+</body>
+</html>
